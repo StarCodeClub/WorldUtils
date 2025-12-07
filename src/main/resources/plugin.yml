@@ -1,0 +1,31 @@
+name: "WorldUtils"
+main: "net.xiaomu.worldutils.WorldUtils"
+author: "xiaomu18"
+
+website: "https://github.com/StarCodeClub/WorldUtils"
+version: "1.3.4"
+api-version: "1.21"
+description: "灵活的世界保护插件，支持层次化配置和权限系统"
+folia-supported: true
+
+commands:
+  wu:
+    usage: "/wu help"
+    description: "WorldUtils Main Command"
+
+permissions:
+  wu.admin:
+    description: "允许管理员使用插件主命令"
+    default: op
+  wu.bypass.*:
+    description: "绕过所有世界保护"
+    default: op
+    children:
+      wu.bypass.*.anti-world-edit: true
+      wu.bypass.*.anti-pvp: true
+      wu.bypass.*.anti-player-enter: true
+      wu.bypass.*.anti-block-interaction: true
+      wu.bypass.*.anti-attack-entity: true
+      wu.bypass.*.anti-entity-interaction: true
+      wu.bypass.*.anti-pickup-drop-items: true
+      wu.bypass.*.anti-use-item: true
