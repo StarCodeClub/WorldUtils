@@ -6,9 +6,10 @@ import net.kyori.adventure.key.Key;
 import net.xiaomu.worldutils.commands.WUCommander;
 import net.xiaomu.worldutils.commands.WUTabCompleter;
 import net.xiaomu.worldutils.events.PlayerBehaviorEvents;
-import net.xiaomu.worldutils.events.SystemPlayerEvents;
+import net.xiaomu.worldutils.events.PlayerSystemEvents;
 import net.xiaomu.worldutils.events.WorldEvents;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -33,19 +34,24 @@ public class WorldUtils extends JavaPlugin {
 
         Bukkit.getPluginManager().registerEvents(new WorldEvents(), this);
         Bukkit.getPluginManager().registerEvents(new PlayerBehaviorEvents(), this);
-        Bukkit.getPluginManager().registerEvents(new SystemPlayerEvents(), this);
+        Bukkit.getPluginManager().registerEvents(new PlayerSystemEvents(), this);
+
+        // 适配热加载
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            PlayerSystemEvents.playerLastWorld.put(player.getUniqueId(), player.getWorld().getName());
+        }
 
         if (RUNNING_FOLIA) {
             this.getLogger().info("WorldUtils is Running on Folia.");
 
             foliaCheckTask = this.getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {
-                SystemPlayerEvents.playerConstraintChecker();
+                PlayerSystemEvents.playerConstraintChecker();
             }, 20L, 40L);
         } else {
             locationCheckTask = new BukkitRunnable() {
                 @Override
                 public void run() {
-                    SystemPlayerEvents.playerConstraintChecker();
+                    PlayerSystemEvents.playerConstraintChecker();
                 }
             };
 

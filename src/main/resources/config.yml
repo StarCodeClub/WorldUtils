@@ -4,40 +4,46 @@ plugin-prefix: "<gradient:#00eec0:#00c5ff><b>[WU]</b></gradient>"
 
 # 世界配置文件
 configs:
-  # 配置文件必须包含 default 节点，请勿删除！！！
+  # default 为默认配置，同时也是[配置模版]，请勿删除！！！
   default:
-    # 禁止玩家修改世界（放置方块，填充水、岩浆，放置画，修改物品展示框和花盆...）
+    # 阻止玩家修改世界（放置方块，填充水、岩浆，放置画，修改物品展示框和花盆...）
     anti-world-edit: false
-    # 禁止玩家 pvp (玩家互相伤害)
+    # 阻止玩家在此世界进行 PVP (玩家互相伤害)
     anti-pvp: false
-    # 禁止玩家进入世界 (folia 上无法立刻拦截，但于在2s内将会传送至 Fallback World)
+    # 阻止玩家进入该世界 (folia 上无法立刻拦截，但于在2s内将会传送至 Fallback World)
     anti-player-enter: false
     # 如果发现玩家处于禁止进入的世界，将会将玩家传送至该世界出生点
     world-enter-fallback: "world"
     # 使爆炸在该世界不破坏方块 (仍可造成伤害)
     anti-explosion: false
-    # 禁止玩家与该世界的方块交互 (打开容器，使用工作台等)
+    # 阻止玩家与该世界的方块交互 (打开容器，使用工作台等)
     anti-block-interaction: false
-    # 禁止玩家在此世界使用物品 (丢雪球、鸡蛋，射箭，使用刷怪蛋，打火石等)
+    # 阻止玩家在此世界使用物品 (丢雪球、鸡蛋，射箭，使用刷怪蛋，打火石等)
     anti-use-item: false
-    # 禁止玩家攻击该世界的实体 (不包含玩家互相伤害)
+    # 阻止玩家对该世界的实体造成伤害 (不包含玩家互相伤害)
     anti-attack-entity: false
-    # 禁止玩家在该世界与实体交互 (骑乘坐骑，使用栓绳，与村民交易等)
+    # 阻止玩家在该世界与实体交互 (骑乘坐骑，使用栓绳，与村民交易等)
     anti-entity-interaction: false
-    # 禁止玩家在该世界捡起或丢弃物品
+    # 阻止玩家在该世界捡起或丢弃物品
     anti-pickup-drop-items: false
-
-    # 为每个世界设置单独的游戏模式
-    # 设置为空则为不更改
+    # 为世界设置独立的游戏模式 (设置为空则使用默认游戏模式)
     world-gamemode: ""
-    # 强制保持玩家在此世界的游戏模式
-    # 切换游戏模式并阻止玩家在此世界更改游戏模式
-    # 需设置 world-gamemode 才会生效
+    # 是否强制禁止玩家在此世界修改游戏模式
     force-world-gamemode: false
+    # 取消玩家碰撞 (禁止玩家推动该世界的实体使其位置改变), 玩家自身仍可被其他实体推动 (由客户端计算)
+    cancel-player-collision: false
+
+    # 在玩家进入该世界时向玩家发送提示, 设置为空则不发送
+    enter-message:
+      chat-message: ""
+      action-bar: ""
+
+      title: "" # 使用 \n 分隔 title 和 subtitle
+      duration: 2 # 显示持续时间，仅对 Title 起效
 
     # 玩家无权限时 actionbar 显示的提示 (MiniMessage 格式)
     # 已做频繁触发优化，1s 内只会发送一次, 填空字符串 "" 则不会向玩家发送
-    message:
+    messages:
       anti-world-edit: "{plugin-prefix} <red>你没有权限修改这个世界.</red>"
       anti-pvp: "{plugin-prefix} <red>已禁止在该世界 PVP.</red>"
       anti-player-enter: "{plugin-prefix} <red>你没有权限进入这个世界.</red>"
@@ -49,30 +55,33 @@ configs:
       player-gamemode-change: "{plugin-prefix} <red>游戏模式已与该世界统一</red>"
 
   common:
-    # 在 parent 的基础上覆写配置
-    # 若没有填写 parent，默认以 default 为 parent
+    # 仅需添加你想调整的设置，其他设置默认继承 default
+    # 你也可以手动指定 parent，继承其他配置
     # parent: default
-    anti-world-edit: true
     anti-explosion: true
-
-    message:
-      anti-world-edit: "{plugin-prefix} <red>你没有此世界的居住权.</red>"
   
-  hub-config:
+  hub:
     parent: common
+    # 仅需添加你想在 common 基础上调整的设置
+    anti-world-edit: true
     anti-block-interaction: true
     anti-attack-entity: true
 
-    message:
+    messages:
       anti-world-edit: "{plugin-prefix} <red>你不能修改主城的任何方块.</red>"
+
+    enter-message:
+      title: "<b>欢迎来到主城</b>\n<yellow>祝您在此服务器玩的开心！</yellow>"
+      duration: 3
+
 
 
 # 指定哪些世界使用哪个配置
 # 未指定的默认使用 default 配置
-# 指定 disable 则为在该世界禁用所有保护
+# 指定为 disable 则将在该世界禁用 WorldUtils
 world-config:
   "world": common
-  "hub": hub-config
+  "hub": hub # 使世界使用 hub 配置
   "world_the_end": disable
 
 # 权限列表:
@@ -86,3 +95,4 @@ world-config:
 # wu.bypass.<world>.anti-entity-interaction
 # wu.bypass.<world>.anti-pickup-drop-items
 # wu.bypass.change-gamemode
+# wu.bypass.cancel-player-collision

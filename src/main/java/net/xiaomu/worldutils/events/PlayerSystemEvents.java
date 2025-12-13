@@ -1,5 +1,7 @@
 package net.xiaomu.worldutils.events;
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.title.Title;
 import net.xiaomu.worldutils.Config;
 import net.xiaomu.worldutils.ConfigManager;
 import net.xiaomu.worldutils.WorldUtils;
@@ -12,12 +14,14 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.*;
 
-import java.util.HashMap;
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-public class SystemPlayerEvents implements Listener {
-    public static final Map<UUID, String> playerLastWorld = new HashMap<>();
+public class PlayerSystemEvents implements Listener {
+    // Folia 多线程环境必须使用线程安全的集合
+    public static final Map<UUID, String> playerLastWorld = new ConcurrentHashMap<>();
     
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerJoin(PlayerJoinEvent event) {
@@ -30,6 +34,8 @@ public class SystemPlayerEvents implements Listener {
         checkPlayerLocation(player, worldName);
         // 修正玩家游戏模式
         checkPlayerGamemode(player, worldName);
+        setPlayerCollision(player, worldName);
+        sendEnterMessage(player, worldName);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -74,9 +80,15 @@ public class SystemPlayerEvents implements Listener {
 
         // 修正玩家游戏模式
         checkPlayerGamemode(player, worldName);
+        setPlayerCollision(player, worldName);
+        sendEnterMessage(player, worldName);
     }
     
     public static void checkPlayerLocation(Player player, String worldName) {
+        if (ConfigManager.isDisabledOnIt(worldName)) {
+            return;
+        }
+
         if (ConfigManager.shouldIntercept(player, "anti-player-enter", worldName)) {
             if (!ConfigManager.getWorldConfig(worldName).worldEnterFallback.equals(worldName)) {
                 World world = Bukkit.getWorld(ConfigManager.getWorldConfig(worldName).worldEnterFallback);
@@ -120,10 +132,59 @@ public class SystemPlayerEvents implements Listener {
     public static void checkPlayerGamemode(Player player, String worldName) {
         Config worldConfig = ConfigManager.getWorldConfig(worldName);
 
-        if (worldConfig.worldGamemode != null && player.getGameMode() != worldConfig.worldGamemode && !player.hasPermission("wu.bypass.change-gamemode")) {
-            // 设置玩家游戏模式
-            player.setGameMode(worldConfig.worldGamemode);
-            ActionBar.sendActionBar(player, ConfigManager.getMessage(worldName, "player-gamemode-change"));
+        if (!player.hasPermission("wu.bypass.change-gamemode")) {
+            if (worldConfig.worldGamemode == null) {
+                if (player.getGameMode() != Bukkit.getDefaultGameMode()) {
+                    // 重置玩家的游戏模式
+                    player.setGameMode(Bukkit.getDefaultGameMode());
+                }
+            } else if (player.getGameMode() != worldConfig.worldGamemode) {
+                // 设置玩家游戏模式
+                player.setGameMode(worldConfig.worldGamemode);
+                ActionBar.sendActionBar(player, ConfigManager.getMessage(worldName, "player-gamemode-change"));
+            }
+        }
+    }
+
+    public static void setPlayerCollision(Player player, String worldName) {
+        Config worldConfig = ConfigManager.getWorldConfig(worldName);
+
+        // WU 已在该世界 disable
+        if (worldConfig == null) {
+            player.setCollidable(true);
+            return;
+        }
+
+        if (!ConfigManager.hasBypassPermission(player, worldName,"cancel-player-collision")) {
+            player.setCollidable(!worldConfig.cancelPlayerCollision);
+        }
+    }
+
+    public static void sendEnterMessage(Player player, String worldName) {
+        Config worldConfig = ConfigManager.getWorldConfig(worldName);
+
+        if (!worldConfig.enterChatMessage.isEmpty()) {
+            player.sendMessage(MiniMessage.miniMessage().deserialize(worldConfig.enterChatMessage));
+        }
+        if (!worldConfig.enterActionBar.isEmpty()) {
+            ActionBar.sendActionBar(player, MiniMessage.miniMessage().deserialize(worldConfig.enterActionBar));
+        }
+        if (!worldConfig.enterTitle.isEmpty() || !worldConfig.enterSubtitle.isEmpty()) {
+            // 创建 Title 配置
+            Title.Times times = Title.Times.times(
+                    Duration.ofMillis(250),   // fadeIn（淡入）
+                    Duration.ofSeconds(worldConfig.enterDuration),    // stay
+                    Duration.ofMillis(250)    // fadeOut（淡出）
+            );
+
+            // 创建并发送 Title
+            Title title = Title.title(
+                    MiniMessage.miniMessage().deserialize(worldConfig.enterTitle),      // 主标题
+                    MiniMessage.miniMessage().deserialize(worldConfig.enterSubtitle),      // 副标题
+                    times
+            );
+
+            player.showTitle(title);
         }
     }
 
@@ -138,6 +199,8 @@ public class SystemPlayerEvents implements Listener {
             // Folia 下 PlayerChangedWorldEvent 无效，所以在此检查世界切换
             if (WorldUtils.RUNNING_FOLIA && !playerLastWorld.get(player.getUniqueId()).equals(worldName)) {
                 checkPlayerGamemode(player, worldName);
+                setPlayerCollision(player, worldName);
+                sendEnterMessage(player, worldName);
             }
 
             playerLastWorld.put(player.getUniqueId(), worldName);

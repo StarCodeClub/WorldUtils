@@ -20,6 +20,7 @@ public class Config {
     public boolean antiEntityInteraction = false;
     public boolean antiPickupDropItems = false;
     public boolean antiUseItem = false;
+    public boolean cancelPlayerCollision = false;
     public String worldEnterFallback = "world";
     public GameMode worldGamemode = null;
     public boolean forceWorldGamemode = false;
@@ -27,6 +28,13 @@ public class Config {
     public final Component default_message = MiniMessage.miniMessage().deserialize(ConfigManager.getPluginPrefix() + " <red>你没有权限执行此操作.</red>");
 
     public Map<String, Component> messages = new HashMap<>();
+    
+    // 进入世界消息
+    public int enterDuration = 1;
+    public String enterActionBar = "";
+    public String enterChatMessage = "";
+    public String enterTitle = "";
+    public String enterSubtitle = "";
 
     public Config(String configName, ConfigurationSection section, Map<String, ConfigurationSection> allSections) {
         this.configName = configName;
@@ -65,10 +73,15 @@ public class Config {
                 this.antiEntityInteraction = parentConfig.antiEntityInteraction;
                 this.antiPickupDropItems = parentConfig.antiPickupDropItems;
                 this.antiUseItem = parentConfig.antiUseItem;
+                this.cancelPlayerCollision = parentConfig.cancelPlayerCollision;
                 this.worldEnterFallback = parentConfig.worldEnterFallback;
                 this.worldGamemode = parentConfig.worldGamemode;
                 this.forceWorldGamemode = parentConfig.forceWorldGamemode;
                 this.messages.putAll(parentConfig.messages);
+                this.enterActionBar = parentConfig.enterActionBar;
+                this.enterChatMessage = parentConfig.enterChatMessage;
+                this.enterTitle = parentConfig.enterTitle;
+                this.enterSubtitle = parentConfig.enterSubtitle;
             }
         }
         
@@ -100,6 +113,9 @@ public class Config {
         if (section.contains("anti-pickup-drop-items")) {
             this.antiPickupDropItems = section.getBoolean("anti-pickup-drop-items");
         }
+        if (section.contains("cancel-player-collision")) {
+            this.cancelPlayerCollision = section.getBoolean("cancel-player-collision");
+        }
         if (section.contains("world-enter-fallback")) {
             this.worldEnterFallback = section.getString("world-enter-fallback");
         }
@@ -108,14 +124,40 @@ public class Config {
 
             if (!gamemodeString.isEmpty()) {
                 this.worldGamemode = GameMode.valueOf(gamemodeString.toUpperCase());
+            } else {
+                this.worldGamemode = null;
             }
         }
         if (section.contains("force-world-gamemode")) {
             this.forceWorldGamemode = section.getBoolean("force-world-gamemode");
         }
         
+        // 处理进入世界消息
+        ConfigurationSection enterMessageSection = section.getConfigurationSection("enter-message");
+        if (enterMessageSection != null) {
+            if (enterMessageSection.contains("duration")) {
+                this.enterDuration = enterMessageSection.getInt("duration");
+            }
+            if (enterMessageSection.contains("action-bar")) {
+                this.enterActionBar = enterMessageSection.getString("action-bar");
+            }
+            if (enterMessageSection.contains("chat-message")) {
+                this.enterChatMessage = enterMessageSection.getString("chat-message");
+            }
+            if (enterMessageSection.contains("title")) {
+                String titleString = enterMessageSection.getString("title");
+                if (titleString != null && titleString.contains("\n")) {
+                    String[] parts = titleString.split("\n", 2);
+                    this.enterTitle = parts[0];
+                    this.enterSubtitle = parts[1];
+                } else {
+                    this.enterTitle = titleString;
+                }
+            }
+        }
+        
         // 处理消息
-        ConfigurationSection messageSection = section.getConfigurationSection("message");
+        ConfigurationSection messageSection = section.getConfigurationSection("messages");
         if (messageSection != null) {
             for (String key : messageSection.getKeys(false)) {
                 String message = messageSection.getString(key);

@@ -171,7 +171,7 @@ public class WUCommander implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission("wu.admin")) {
-            sender.sendMessage(MiniMessage.miniMessage().deserialize(getColoredTitle("WorldUtils v" + WorldUtils.getInstance().getPluginMeta().getVersion()) + " by xiaomu18\n<red>你无权使用管理员命令</red>"));
+            sender.sendMessage(MiniMessage.miniMessage().deserialize("<gradient:#00CEFB:#AF8AFD><b>WorldUtils v" + WorldUtils.getInstance().getPluginMeta().getVersion() + "</b></gradient> by xiaomu18\n<red>你无权使用管理员命令</red>"));
             return true;
         }
         

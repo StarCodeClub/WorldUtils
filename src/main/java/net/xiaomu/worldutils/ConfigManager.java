@@ -60,11 +60,20 @@ public class ConfigManager {
     public static boolean shouldIntercept(Player player, String protectionType, String worldName) {
         Config config = getWorldConfig(worldName);
 
+        // WU 已在该世界 disable
+        if (config == null) {
+            return false;
+        }
+
         if (!config.isProtectionEnabled(protectionType)) {
             return false;
         }
 
         return !hasBypassPermission(player, worldName, protectionType);
+    }
+
+    public static boolean isDisabledOnIt(String worldName) {
+        return getWorldConfig(worldName) == null;
     }
 
     public static boolean shouldIntercept(Player player, String protectionType) {
@@ -81,8 +90,6 @@ public class ConfigManager {
     public static String getPluginPrefix() {
         return WorldUtils.getInstance().getConfig().getString("plugin-prefix", "<shadow:#000000FF><gradient:#ff7300:#ff3c00><b>[WU]</b></gradient></shadow>");
     }
-
-
 
     public static Component getMessage(String worldName, String type) {
         return getWorldConfig(worldName).getProtectionMessage(type);

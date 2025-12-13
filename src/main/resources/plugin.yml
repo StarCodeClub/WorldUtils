@@ -3,7 +3,7 @@ main: "net.xiaomu.worldutils.WorldUtils"
 author: "xiaomu18"
 
 website: "https://github.com/StarCodeClub/WorldUtils"
-version: "1.3.4"
+version: "1.3.5"
 api-version: "1.21"
 description: "灵活的世界保护插件，支持层次化配置和权限系统"
 folia-supported: true
